@@ -7,6 +7,18 @@ import { seededRng, sprayFanWidth } from './flight-model.js';
 export const VIEW_W = 1280;
 export const VIEW_H = 720;
 
+// Cover formation constants, locked by the one-variable repair plan
+// (21 Dec 2026): the antagonist, the threatened village and the
+// target ring must read in the scene itself, without panel text.
+const COVER_FORMATION = {
+  blightPatchW: 0.47, // of frame width, centred under the spray fan
+  villageW: 0.18, // of frame width, in the drift path, lower right
+  ringD: 0.108, // of frame width, centre on the nose line
+  planeShadowOpacity: 0.35,
+  mistConeAlphaTop: 0.26,
+  mistConeAlphaGround: 0.04,
+};
+
 function skyGradient(ctx) {
   // True golden hour: deep indigo zenith cooling the top of frame,
   // a teal waist, then amber into a hot orange horizon. The warm/
@@ -48,8 +60,10 @@ export function goldenSky(ctx, t) {
   const rng = seededRng(41);
   const cloudTones = ['rgba(106,74,158,0.62)', 'rgba(196,84,138,0.6)',
     'rgba(240,150,96,0.6)', 'rgba(150,70,150,0.55)', 'rgba(255,190,120,0.65)',
-    'rgba(84,90,170,0.58)', 'rgba(220,110,150,0.58)'];
-  for (let i = 0; i < 9; i += 1) {
+    'rgba(84,90,170,0.58)', 'rgba(220,110,150,0.58)', 'rgba(64,140,180,0.55)',
+    'rgba(240,110,80,0.6)', 'rgba(120,90,210,0.55)', 'rgba(255,160,170,0.6)',
+    'rgba(70,180,160,0.5)'];
+  for (let i = 0; i < 13; i += 1) {
     const cx = 70 + rng() * 1120 + Math.sin(t * 0.05 + i) * 6;
     const cy = 92 + rng() * 190;
     const cw = 90 + rng() * 130;
@@ -300,11 +314,59 @@ export function terracedSawah(ctx, scroll, coverage) {
   }
   // Flower rows along the bunds: magenta, scarlet, violet and cyan
   // heads big enough to read as planted colour, not speckle.
-  for (let dot = 0; dot < 150; dot += 1) {
-    ctx.fillStyle = ['#e84a8a', '#d93a3a', '#9a5ae0', '#3ac8d8', '#ffe873',
-      '#ff7a4a', '#c84ad0', '#4ae0b0', '#f2f2ff', '#ff4a6a'][dot % 10];
+  for (let dot = 0; dot < 280; dot += 1) {
+    ctx.fillStyle = `hsl(${(dot * 47) % 360} 88% ${42 + (dot % 5) * 9}%)`;
     ctx.beginPath();
     ctx.arc(cropRng() * 1280, 545 + cropRng() * 165, 3.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Bund lines converging on the horizon vanishing point: the
+  // ground plane cue that turns stacked bands into receding land.
+  ctx.strokeStyle = 'rgba(30,64,34,0.42)';
+  for (let line = -6; line <= 6; line += 1) {
+    ctx.lineWidth = 1.4 + Math.abs(line) * 0.32;
+    ctx.beginPath();
+    ctx.moveTo(650 + line * 26, 448);
+    ctx.lineTo(650 + line * 196, 720);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,226,160,0.34)';
+  ctx.lineWidth = 2;
+  for (let line = -5; line <= 5; line += 1) {
+    ctx.beginPath();
+    ctx.moveTo(656 + line * 26, 448);
+    ctx.lineTo(656 + line * 196, 720);
+    ctx.stroke();
+  }
+  // Sunset glitter path on the flooded terraces under the sun:
+  // short amber dashes widening and brightening toward the viewer.
+  const glitter = seededRng(2027);
+  for (let i = 0; i < 90; i += 1) {
+    const gy = 458 + glitter() * 248;
+    const depth = (gy - 458) / 248;
+    const gx = 1010 + (glitter() - 0.5) * (90 + depth * 340);
+    ctx.fillStyle = `rgba(255,${176 + Math.floor(glitter() * 52)},96,${0.24 + depth * 0.5})`;
+    ctx.fillRect(gx, gy, 10 + depth * 44 * glitter(), 2 + depth * 3.4);
+  }
+  // Riser shadows: a dark lip under every terrace crest.
+  for (const band of BAND_DEPTH) {
+    ctx.fillStyle = 'rgba(22,48,30,0.30)';
+    ctx.fillRect(0, band.y + band.h + 6, VIEW_W, 5);
+  }
+  // Planted colour variation across the plots: marigold, chili,
+  // taro, young rice and fallow patches in distinct hues, so the
+  // valley reads cultivated rather than one green wash.
+  const patchTones = Array.from({ length: 24 }, (_, i) =>
+    `hsla(${(i * 53) % 360}, 72%, ${34 + (i % 4) * 11}%, 0.30)`);
+  const patchRng = seededRng(31337);
+  for (let i = 0; i < 96; i += 1) {
+    const px = patchRng() * 1240;
+    const py = 462 + patchRng() * 238;
+    const pw = 34 + patchRng() * 110;
+    const ph = 7 + patchRng() * 16;
+    ctx.fillStyle = patchTones[i % patchTones.length];
+    ctx.beginPath();
+    ctx.ellipse(px, py, pw, ph, 0, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.fillStyle = 'rgba(255,255,255,0.16)';
@@ -419,13 +481,20 @@ export function targetRingAhead(ctx, x, y, radius, pulse) {
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(1, 0.92);
-  ctx.strokeStyle = 'rgba(255,170,40,0.35)';
-  ctx.lineWidth = 22;
+  ctx.strokeStyle = 'rgba(255,170,40,0.30)';
+  ctx.lineWidth = 12;
   ctx.beginPath();
-  ctx.arc(0, 0, radius + 8 + pulse * 4, 0, Math.PI * 2);
+  ctx.arc(0, 0, radius + 5 + pulse * 3, 0, Math.PI * 2);
+  ctx.stroke();
+  // Dark separation edge so the ring stays readable where it crosses
+  // the yellow wing; the orange band itself is the locked diameter.
+  ctx.strokeStyle = 'rgba(96,42,8,0.65)';
+  ctx.lineWidth = 19;
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
   ctx.stroke();
   ctx.strokeStyle = '#ff8a1e';
-  ctx.lineWidth = 13;
+  ctx.lineWidth = 14;
   ctx.beginPath();
   ctx.arc(0, 0, radius, 0, Math.PI * 2);
   ctx.stroke();
@@ -440,36 +509,40 @@ export function targetRingAhead(ctx, x, y, radius, pulse) {
 export function sprayFanAndDrift(ctx, state, t) {
   if (!state.spraying) return;
   const fan = sprayFanWidth(state.nozzlePct);
-  const boomY = 524;
+  const boomY = 490;
   const driftPx = state.drift.east * 3.2;
   // No solid cone: a whisper of mist plus hundreds of droplet streaks
   // falling and leaning with the drift, dense at the centre of the fan
   // and thinning to nothing at its edges, so it reads as spray frozen
   // mid-fall rather than a spotlight triangle.
-  const mist = ctx.createLinearGradient(0, boomY, 0, 632);
-  mist.addColorStop(0, 'rgba(240,252,226,0.20)');
-  mist.addColorStop(1, 'rgba(226,248,210,0.05)');
+  // Locked mist cone: dense at the nozzle bar, thinning to a veil
+  // where it lands on the blight, so the fan reads as one falling
+  // cone of spray instead of separate white rays.
+  const mist = ctx.createLinearGradient(0, boomY, 0, 622);
+  mist.addColorStop(0, `rgba(242,252,228,${COVER_FORMATION.mistConeAlphaTop})`);
+  mist.addColorStop(0.55, 'rgba(236,250,218,0.13)');
+  mist.addColorStop(1, `rgba(226,248,210,${COVER_FORMATION.mistConeAlphaGround})`);
   ctx.fillStyle = mist;
   ctx.beginPath();
-  ctx.moveTo(372, boomY);
-  ctx.lineTo(828, boomY);
-  ctx.lineTo(884 + fan + driftPx, 632);
-  ctx.lineTo(316 - fan + driftPx, 632);
+  ctx.moveTo(424, boomY);
+  ctx.lineTo(776, boomY);
+  ctx.lineTo(836 + fan + driftPx, 622);
+  ctx.lineTo(364 - fan + driftPx, 622);
   ctx.closePath();
   ctx.fill();
   const rng = seededRng(700 + Math.floor(t * 8));
   ctx.lineCap = 'round';
-  for (let i = 0; i < 460; i += 1) {
+  for (let i = 0; i < 130; i += 1) {
     const centred = (rng() + rng() + rng()) / 3;
     const fall = rng();
     const edge = Math.abs(centred - 0.5) * 2;
     const sx = 348 + centred * 504 + driftPx * fall + (centred - 0.5) * fan * fall;
-    const sy = boomY + 4 + fall * 96;
+    const sy = boomY + 4 + fall * 112;
     const len = 13 + rng() * 22 * (1 - edge * 0.45);
     const lean = 0.34 + driftPx / 220;
     ctx.strokeStyle = rng() < 0.3
-      ? `rgba(214,246,196,${0.34 + (1 - edge) * 0.5})`
-      : `rgba(255,255,255,${0.36 + (1 - edge) * 0.54})`;
+      ? `rgba(214,246,196,${0.2 + (1 - edge) * 0.32})`
+       : `rgba(255,255,255,${0.22 + (1 - edge) * 0.34})`;
     ctx.lineWidth = 2.2 + (1 - edge) * 1.9;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
@@ -495,15 +568,15 @@ export function sprayFanAndDrift(ctx, state, t) {
   ctx.lineWidth = 4;
   ctx.setLineDash([12, 9]);
   ctx.beginPath();
-  ctx.moveTo(760, 560);
-  ctx.quadraticCurveTo(900, 540, 1010, 528);
+  ctx.moveTo(760, 540);
+  ctx.quadraticCurveTo(900, 522, 1006, 512);
   ctx.stroke();
   ctx.setLineDash([]);
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
-  ctx.moveTo(1032, 526);
-  ctx.lineTo(1002, 514);
-  ctx.lineTo(1006, 540);
+  ctx.moveTo(1028, 510);
+  ctx.lineTo(998, 498);
+  ctx.lineTo(1002, 524);
   ctx.closePath();
   ctx.fill();
 }
@@ -572,11 +645,18 @@ export function biplaneChaseRear(ctx, state, t) {
   const bob = Math.sin(t * 2.2) * 5;
   const bank = state.bank * 0.06;
   ctx.save();
-  ctx.translate(600, 432 + bob);
+  ctx.translate(600, 398 + bob);
   ctx.rotate(bank);
-  ctx.fillStyle = 'rgba(40,70,40,0.35)';
+  // Ground shadow on the terraces, thrown left of the sun side and
+  // high enough to stay visible above the instrument strip: this is
+  // what seats the plane in the valley instead of on it.
+  ctx.fillStyle = `rgba(24,20,48,${COVER_FORMATION.planeShadowOpacity})`;
   ctx.beginPath();
-  ctx.ellipse(30, 196, 300, 26, 0, 0, Math.PI * 2);
+  ctx.ellipse(-120, 172, 300, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(24,20,48,0.20)';
+  ctx.beginPath();
+  ctx.ellipse(-120, 172, 338, 32, 0, 0, Math.PI * 2);
   ctx.fill();
   // Lower wing first, deepest orange, so the fuselage draws over it.
   wingBar(ctx, -292, 40, 584, 40, '#e8930c', '#c93b2a', '#b96a08');
@@ -614,6 +694,19 @@ export function biplaneChaseRear(ctx, state, t) {
   ctx.beginPath();
   ctx.moveTo(60, -108);
   ctx.lineTo(358, -138);
+  ctx.stroke();
+  // Hot sunset rim along the sun-side wing edge and tailplane, thick
+  // enough to survive thumbnail size.
+  ctx.strokeStyle = 'rgba(255,150,52,0.95)';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(120, -116);
+  ctx.lineTo(360, -140);
+  ctx.stroke();
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(90, 128);
+  ctx.lineTo(230, 108);
   ctx.stroke();
   ctx.strokeStyle = 'rgba(84,110,140,0.55)';
   ctx.lineWidth = 6;
@@ -730,13 +823,319 @@ export function biplaneChaseRear(ctx, state, t) {
   ctx.restore();
 }
 
+// The antagonist made visible: one wide diseased terrace directly
+// under the spray fan, dark brown-black against the green sawah,
+// mottled with rot blotches and dead pale stalks. Chase frame only;
+// the cockpit frame keeps the untouched terraces.
+function blightPatch(ctx) {
+  const w = VIEW_W * COVER_FORMATION.blightPatchW;
+  const cx = 600;
+  const x0 = cx - w / 2;
+  const x1 = cx + w / 2;
+  const top = 518;
+  const bottom = 634;
+  ctx.fillStyle = '#1e130c';
+  ctx.beginPath();
+  ctx.moveTo(x0 + 30, top);
+  ctx.quadraticCurveTo(cx, top - 14, x1 - 30, top);
+  ctx.lineTo(x1, bottom);
+  ctx.lineTo(x0, bottom);
+  ctx.closePath();
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(x0 + 30, top);
+  ctx.quadraticCurveTo(cx, top - 14, x1 - 30, top);
+  ctx.lineTo(x1, bottom);
+  ctx.lineTo(x0, bottom);
+  ctx.closePath();
+  ctx.clip();
+  // Sick terrace bands inside the patch, darkest at the front.
+  const bands = ['#3a2410', '#2c1a0c', '#201206', '#160c04'];
+  bands.forEach((tone, i) => {
+    ctx.fillStyle = tone;
+    ctx.fillRect(x0, top + i * 29, w, 29);
+  });
+  const rng = seededRng(909);
+  for (let i = 0; i < 90; i += 1) {
+    ctx.fillStyle = ['rgba(18,11,7,0.75)', 'rgba(92,62,34,0.65)',
+      'rgba(122,102,44,0.55)', 'rgba(56,38,24,0.8)',
+      'rgba(84,96,32,0.6)', 'rgba(140,72,30,0.55)',
+      'rgba(74,44,84,0.5)', 'rgba(150,124,52,0.55)'][i % 8];
+    ctx.beginPath();
+    ctx.ellipse(x0 + rng() * w, top + rng() * (bottom - top),
+      14 + rng() * 42, 4 + rng() * 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Dead stalks: pale strokes standing out of the rot.
+  ctx.strokeStyle = 'rgba(232,205,140,0.95)';
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 70; i += 1) {
+    const sx = x0 + 12 + rng() * (w - 24);
+    const sy = top + 16 + rng() * (bottom - top - 18);
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + (rng() - 0.5) * 18, sy - 18 - rng() * 20);
+    ctx.stroke();
+  }
+  ctx.restore();
+  const fringe = ['#c9a13a', '#a87a2a', '#d8c95a', '#8a6a34', '#b5502f'];
+  for (let i = 0; i < 28; i += 1) {
+    ctx.fillStyle = fringe[i % fringe.length];
+    ctx.beginPath();
+    ctx.arc(x0 + 18 + (w - 36) * (i / 27), top - 4 + Math.sin(i * 1.7) * 3,
+      4.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(24,16,10,0.9)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x0 + 30, top);
+  ctx.quadraticCurveTo(cx, top - 14, x1 - 30, top);
+  ctx.stroke();
+}
+
+// The threatened village at cover scale: a full cluster in the
+// drift path at lower right, roofs and lit windows readable at
+// thumbnail size, where the drift arrow lands. Chase frame only.
+function villageInDriftPath(ctx) {
+  const w = VIEW_W * COVER_FORMATION.villageW;
+  const x0 = 1002;
+  const houses = [
+    { x: x0 + 26, y: 486, w: 54, wall: '#e8dcc0', roof: '#8a5a33' },
+    { x: x0 + 118, y: 480, w: 58, wall: '#f0d8bc', roof: '#96502e' },
+    { x: x0, y: 542, w: 66, wall: '#f6e3c2', roof: '#b5502f' },
+    { x: x0 + 80, y: 536, w: 70, wall: '#f3e2c2', roof: '#a83e3e' },
+    { x: x0 + 164, y: 544, w: 66, wall: '#e9e6c9', roof: '#c96a35' },
+  ];
+  // Packed-earth village ground the houses sit on, with a dirt
+  // path running out toward the terraces: grounded, not floating.
+  ctx.fillStyle = 'rgba(58,42,26,0.88)';
+  ctx.beginPath();
+  ctx.ellipse(x0 + w / 2, 614, w / 2 + 16, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(146,110,66,0.9)';
+  ctx.beginPath();
+  ctx.moveTo(x0 + 60, 632);
+  ctx.lineTo(x0 + 104, 584);
+  ctx.lineTo(x0 + 138, 584);
+  ctx.lineTo(x0 + 150, 632);
+  ctx.closePath();
+  ctx.fill();
+  // Banana and palm trees between the houses, sawah-village green.
+  for (const [tx, ty, th] of [[x0 + 8, 548, 64], [x0 + 96, 540, 76],
+    [x0 + 196, 546, 68], [x0 + 150, 500, 54]]) {
+    ctx.strokeStyle = '#3a2c1c';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(tx, ty + th);
+    ctx.quadraticCurveTo(tx + 4, ty + th * 0.5, tx + 9, ty);
+    ctx.stroke();
+    ctx.strokeStyle = '#2c6e3e';
+    ctx.lineWidth = 4.5;
+    for (let frond = 0; frond < 6; frond += 1) {
+      const ang = Math.PI * (0.08 + frond * 0.17);
+      ctx.beginPath();
+      ctx.moveTo(tx + 9, ty);
+      ctx.quadraticCurveTo(tx + 9 + Math.cos(ang) * 30, ty - Math.sin(ang) * 24,
+        tx + 9 + Math.cos(ang) * 46, ty - Math.sin(ang) * 18 + 18);
+      ctx.stroke();
+    }
+  }
+  for (const house of houses) {
+    const wallH = house.w * 0.62;
+    ctx.fillStyle = house.wall;
+    ctx.fillRect(house.x, house.y, house.w, wallH);
+    ctx.fillStyle = 'rgba(120,78,44,0.35)';
+    ctx.fillRect(house.x + house.w * 0.68, house.y, house.w * 0.32, wallH);
+    ctx.strokeStyle = 'rgba(90,58,32,0.7)';
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(house.x, house.y, house.w, wallH);
+    ctx.fillStyle = house.roof;
+    ctx.beginPath();
+    ctx.moveTo(house.x - 8, house.y + 2);
+    ctx.lineTo(house.x + house.w / 2, house.y - house.w * 0.46);
+    ctx.lineTo(house.x + house.w + 8, house.y + 2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(70,36,20,0.65)';
+    ctx.stroke();
+    ctx.fillStyle = '#5b3a24';
+    ctx.fillRect(house.x + house.w * 0.42, house.y + wallH * 0.42,
+      house.w * 0.18, wallH * 0.58);
+    ctx.fillStyle = '#ffd873';
+    ctx.fillRect(house.x + house.w * 0.1, house.y + wallH * 0.24,
+      house.w * 0.17, wallH * 0.3);
+    ctx.fillRect(house.x + house.w * 0.72, house.y + wallH * 0.24,
+      house.w * 0.17, wallH * 0.3);
+  }
+}
+
 export function chaseScene(ctx, state, t) {
   goldenSky(ctx, t);
   volcanoAndHills(ctx);
   terracedSawah(ctx, state.scroll, state.coverage);
-  villageHouses(ctx);
-  targetRingAhead(ctx, 852, 252, 62, Math.sin(t * 3) * 0.5 + 0.5);
+  blightPatch(ctx);
   sprayFanAndDrift(ctx, state, t);
   biplaneChaseRear(ctx, state, t);
+  // Dashed flight path from the nose up to the ring, then a small
+  // far ring beyond it: the target sits ahead in depth, not pasted
+  // over the wing. The near ring clears the wingtip entirely.
+  ctx.strokeStyle = 'rgba(255,233,176,0.75)';
+  ctx.lineWidth = 3.5;
+  ctx.setLineDash([10, 9]);
+  ctx.beginPath();
+  ctx.moveTo(712, 306);
+  ctx.quadraticCurveTo(800, 262, 838, 238);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  targetRingAhead(ctx, 962, 172, 21, 0.5);
+  ctx.restore();
+  targetRingAhead(ctx, 884, 226, (VIEW_W * COVER_FORMATION.ringD) / 2,
+    Math.sin(t * 3) * 0.5 + 0.5);
   foregroundPalms(ctx, state.scroll);
+  villageInDriftPath(ctx);
+}
+
+// SAWAH-07 parked on the bund strip, side profile: two wings,
+// struts, tail, gear, spray boom and the 07 rudder. Frames 3 and 4
+// stage it at different scales so the aircraft is present in every
+// frame of the dossier, not only the flying ones.
+export function parkedBiplaneSide(ctx, x, y, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  // Ground shadow and strip surface.
+  ctx.fillStyle = 'rgba(20,26,20,0.45)';
+  ctx.beginPath();
+  ctx.ellipse(0, 66, 190, 15, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Fuselage, nose right.
+  const body = ctx.createLinearGradient(0, -46, 0, 30);
+  body.addColorStop(0, '#ffe3a1');
+  body.addColorStop(1, '#e8a83e');
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.moveTo(-168, -8);
+  ctx.quadraticCurveTo(-60, -34, 70, -30);
+  ctx.quadraticCurveTo(158, -26, 176, -4);
+  ctx.quadraticCurveTo(158, 22, 60, 26);
+  ctx.quadraticCurveTo(-80, 28, -168, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(110,62,8,0.7)';
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+  // Sunset rim along the spine.
+  ctx.strokeStyle = 'rgba(255,166,66,0.95)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-150, -14);
+  ctx.quadraticCurveTo(-40, -36, 90, -30);
+  ctx.stroke();
+  // Upper and lower wings with struts.
+  ctx.fillStyle = '#ffd23e';
+  ctx.beginPath();
+  ctx.roundRect(-52, -86, 150, 22, 10);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#e8930c';
+  ctx.beginPath();
+  ctx.roundRect(-44, 16, 138, 19, 9);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#c93b2a';
+  ctx.fillRect(76, -86, 22, 22);
+  ctx.fillRect(72, 16, 22, 19);
+  ctx.strokeStyle = '#6b4a1c';
+  ctx.lineWidth = 5;
+  for (const sx of [-34, 34, 78]) {
+    ctx.beginPath();
+    ctx.moveTo(sx, -64);
+    ctx.lineTo(sx + 8, 16);
+    ctx.stroke();
+  }
+  // Cockpit, pilot cap, hopper.
+  ctx.fillStyle = '#274b5c';
+  ctx.beginPath();
+  ctx.ellipse(-6, -32, 34, 15, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f2b183';
+  ctx.beginPath();
+  ctx.arc(-4, -40, 12, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#8a4b1d';
+  ctx.beginPath();
+  ctx.arc(-4, -45, 12, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#7a4a12';
+  ctx.font = '900 15px system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('HOPPER', 74, 2);
+  // Tail fin with 07 and tailplane.
+  ctx.fillStyle = '#c93b2a';
+  ctx.beginPath();
+  ctx.moveTo(-176, 8);
+  ctx.lineTo(-168, -58);
+  ctx.lineTo(-122, -52);
+  ctx.lineTo(-116, 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#fff6dd';
+  ctx.font = '900 24px system-ui, sans-serif';
+  ctx.fillText('07', -146, -14);
+  ctx.fillStyle = '#dd7a16';
+  ctx.beginPath();
+  ctx.roundRect(-196, 2, 86, 15, 7);
+  ctx.fill();
+  ctx.stroke();
+  // Propeller at the nose.
+  ctx.strokeStyle = 'rgba(60,45,30,0.85)';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(184, -58);
+  ctx.lineTo(184, 48);
+  ctx.stroke();
+  ctx.fillStyle = '#8a4b1d';
+  ctx.beginPath();
+  ctx.arc(182, -4, 11, 0, Math.PI * 2);
+  ctx.fill();
+  // Gear, wheels, spray boom with nozzles.
+  ctx.strokeStyle = '#4a3520';
+  ctx.lineWidth = 6;
+  for (const gx of [-24, 66]) {
+    ctx.beginPath();
+    ctx.moveTo(gx, 24);
+    ctx.lineTo(gx - 6, 54);
+    ctx.stroke();
+    ctx.fillStyle = '#22303a';
+    ctx.beginPath();
+    ctx.arc(gx - 6, 58, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#d9e6ea';
+    ctx.beginPath();
+    ctx.arc(gx - 6, 58, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = '#37505c';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(-58, 42);
+  ctx.lineTo(104, 42);
+  ctx.stroke();
+  ctx.fillStyle = '#eaf6ff';
+  for (let nozzle = 0; nozzle < 7; nozzle += 1) {
+    const nx = -48 + nozzle * 24;
+    ctx.beginPath();
+    ctx.moveTo(nx - 5, 44);
+    ctx.lineTo(nx + 5, 44);
+    ctx.lineTo(nx, 55);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
 }
