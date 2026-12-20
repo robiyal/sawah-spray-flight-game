@@ -39,9 +39,9 @@ export const FEATS = [
   'First fan', 'Clean village', 'Full fan x6', 'Ring streak 5',
   'Low pass 120 ft', 'Nozzle whisperer', 'Bund strip kiss',
   'Drift dodger', 'Terrace keeper', 'Harvest saved',
-  'Shift reader', 'Go-around sage', 'Harvest hand',
-  'Golden hour run', 'Nine terraces', 'Six refills spared',
-  'Blight breaker', 'Hopper miser',
+  'Shift reader', 'Harvest hand', 'Nine terraces', 'Blight breaker',
+  'Go-around sage', 'Golden hour run', 'Six refills spared',
+  'Hopper miser',
 ];
 
 export const HOPPER_LITRES = 230;
