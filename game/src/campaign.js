@@ -38,10 +38,10 @@ export const WIND_SHIFTS = [
 export const FEATS = [
   'First fan', 'Clean village', 'Full fan x6', 'Ring streak 5',
   'Low pass 120 ft', 'Nozzle whisperer', 'Bund strip kiss',
-  'Drift dodger', 'Terrace keeper', 'Hopper miser',
+  'Drift dodger', 'Terrace keeper', 'Harvest saved',
   'Shift reader', 'Go-around sage', 'Harvest hand',
   'Golden hour run', 'Nine terraces', 'Six refills spared',
-  'Blight breaker', 'Harvest saved',
+  'Blight breaker', 'Hopper miser',
 ];
 
 export const HOPPER_LITRES = 230;

@@ -12,37 +12,115 @@ export function cockpitApproach(ctx, state, t) {
   volcanoAndHills(ctx);
   terracedSawah(ctx, state.scroll, state.coverage);
   villageHouses(ctx);
-  // Bund strip converging ahead, threshold stripes and edge lamps.
-  ctx.fillStyle = '#8a6b42';
+  // Bund strip as a flat dirt runway lying on the ground plane:
+  // the far threshold sits on the horizon (y=452, below the
+  // volcano's foot with a green terrace band between), so the
+  // strip can never fuse with the mountain into one pyramid.
+  // Dark umber against the pale violet cone, pale bund edges
+  // converging, threshold piano keys, wheel tracks, dirt bands
+  // whose spacing grows toward the viewer — ground, not slope.
+  const stripTop = 452;
+  const stripBottom = 632;
+  const halfAt = (y) => 32 + ((y - stripTop) / (stripBottom - stripTop)) * 188;
+  const stripPath = () => {
+    ctx.beginPath();
+    ctx.moveTo(650 - halfAt(stripBottom), stripBottom);
+    ctx.lineTo(650 - halfAt(stripTop), stripTop);
+    ctx.lineTo(650 + halfAt(stripTop), stripTop);
+    ctx.lineTo(650 + halfAt(stripBottom), stripBottom);
+    ctx.closePath();
+  };
+  ctx.fillStyle = '#6e4f2e';
+  stripPath();
+  ctx.fill();
+  ctx.save();
+  stripPath();
+  ctx.clip();
+  // Worn centre, lighter than the shoulders.
+  ctx.fillStyle = '#8a6538';
   ctx.beginPath();
-  ctx.moveTo(470, 632);
-  ctx.lineTo(618, 392);
-  ctx.lineTo(676, 392);
-  ctx.lineTo(830, 632);
+  ctx.moveTo(650 - halfAt(stripBottom) * 0.55, stripBottom);
+  ctx.lineTo(650 - halfAt(stripTop) * 0.55, stripTop);
+  ctx.lineTo(650 + halfAt(stripTop) * 0.55, stripTop);
+  ctx.lineTo(650 + halfAt(stripBottom) * 0.55, stripBottom);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#a37f4e';
-  ctx.beginPath();
-  ctx.moveTo(560, 632);
-  ctx.lineTo(636, 392);
-  ctx.lineTo(660, 392);
-  ctx.lineTo(742, 632);
-  ctx.closePath();
-  ctx.fill();
-  ctx.fillStyle = '#fff6dd';
-  for (let stripe = 0; stripe < 6; stripe += 1) {
-    const y = 612 - stripe * 38;
-    const w = 190 - stripe * 24;
-    ctx.fillRect(650 - w / 2, y, w, 9 - stripe);
+  // Dirt bands across the strip, spacing growing toward the
+  // viewer: the ground-plane perspective cue the old trapezoid
+  // lacked.
+  for (let band = 0; band < 7; band += 1) {
+    const y = stripTop + 14 + band * band * 3.4 + band * 9;
+    ctx.fillStyle = band % 2 ? 'rgba(46,32,16,0.20)' : 'rgba(255,226,170,0.13)';
+    ctx.fillRect(650 - halfAt(y) - 4, y, halfAt(y) * 2 + 8, 5 + band * 2.6);
   }
+  // Twin wheel tracks converging to the threshold.
+  ctx.fillStyle = 'rgba(40,26,12,0.38)';
+  for (const side of [-1, 1]) {
+    ctx.beginPath();
+    ctx.moveTo(650 + side * 74 - 15, stripBottom);
+    ctx.lineTo(650 + side * 13 - 2.5, stripTop);
+    ctx.lineTo(650 + side * 13 + 2.5, stripTop);
+    ctx.lineTo(650 + side * 74 + 15, stripBottom);
+    ctx.closePath();
+    ctx.fill();
+  }
+  // Deterministic dirt speckle, coarser near the viewer.
+  for (let i = 0; i < 150; i += 1) {
+    const a = Math.abs(Math.sin(i * 127.1) * 43758.5453) % 1;
+    const b = Math.abs(Math.sin(i * 311.7) * 12543.123) % 1;
+    const y = stripTop + 6 + a * (stripBottom - stripTop - 12);
+    const x = 650 + (b * 2 - 1) * halfAt(y) * 0.92;
+    const s = 1.4 + ((y - stripTop) / (stripBottom - stripTop)) * 3.4;
+    ctx.fillStyle = i % 2 ? 'rgba(255,232,190,0.35)' : 'rgba(38,24,10,0.4)';
+    ctx.fillRect(x, y, s * 1.8, s);
+  }
+  // Centreline dashes shrinking to the threshold.
+  ctx.fillStyle = '#fff6dd';
+  for (let dash = 0; dash < 6; dash += 1) {
+    const y = 606 - dash * 27;
+    const w = 15 - dash * 1.9;
+    ctx.fillRect(650 - w / 2, y, w, 17 - dash * 2.1);
+  }
+  // Threshold piano keys across the far end.
+  for (let key = 0; key < 4; key += 1) {
+    const fx0 = -0.82 + key * 0.44;
+    const fx1 = fx0 + 0.3;
+    ctx.beginPath();
+    ctx.moveTo(650 + fx0 * halfAt(478), 478);
+    ctx.lineTo(650 + fx0 * halfAt(456), 456);
+    ctx.lineTo(650 + fx1 * halfAt(456), 456);
+    ctx.lineTo(650 + fx1 * halfAt(478), 478);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  // Pale bund edges converging to the threshold, dark outer lip.
+  for (const side of [-1, 1]) {
+    ctx.strokeStyle = '#3d2c14';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.moveTo(650 + side * halfAt(stripBottom), stripBottom);
+    ctx.lineTo(650 + side * halfAt(stripTop), stripTop);
+    ctx.stroke();
+    ctx.strokeStyle = '#e8d9a8';
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.moveTo(650 + side * (halfAt(stripBottom) - 5), stripBottom);
+    ctx.lineTo(650 + side * (halfAt(stripTop) - 2), stripTop);
+    ctx.stroke();
+  }
+  // Edge lamps diminishing to the threshold.
   for (let lamp = 0; lamp < 7; lamp += 1) {
-    const y = 620 - lamp * 36;
-    const spread = 196 - lamp * 24;
+    const y = 620 - lamp * 27;
+    const spread = halfAt(y) + 20 - lamp * 2;
     for (const side of [-1, 1]) {
       ctx.fillStyle = lamp % 2 ? '#ffd873' : '#ff8a1e';
       ctx.beginPath();
-      ctx.arc(650 + side * spread, y, 7 - lamp * 0.5, 0, Math.PI * 2);
+      ctx.arc(650 + side * spread, y, 7 - lamp * 0.55, 0, Math.PI * 2);
       ctx.fill();
+      ctx.strokeStyle = '#3d2c14';
+      ctx.lineWidth = 2;
+      ctx.stroke();
     }
   }
   // Windsock beside the threshold, streaming with the shift.
@@ -66,36 +144,104 @@ export function cockpitApproach(ctx, state, t) {
   ctx.lineTo(918, 476);
   ctx.closePath();
   ctx.fill();
-  // Cockpit frame: pillars, glareshield, yoke and the nose ahead.
-  ctx.fillStyle = '#182838';
+  // Cockpit frame the eye can read from inside: canopy arch under
+  // the campaign bar, A-pillars slanting down both edges, curved
+  // glareshield dashboard with lit dials, yoke and the nose ahead.
+  // Drawn before the HUD panels and only in the zones they leave
+  // free, so strip, windsock, village and every text stay clear.
+  // The right pillar stops at the banner so the village houses
+  // below it are never covered.
+  ctx.fillStyle = '#14222e';
   ctx.beginPath();
-  ctx.moveTo(0, 720);
-  ctx.lineTo(0, 300);
-  ctx.lineTo(150, 632);
-  ctx.lineTo(330, 632);
-  ctx.lineTo(210, 720);
+  ctx.moveTo(0, 70);
+  ctx.lineTo(1280, 70);
+  ctx.lineTo(1280, 94);
+  ctx.quadraticCurveTo(640, 122, 0, 94);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#f2a81d';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(1280, 94);
+  ctx.quadraticCurveTo(640, 122, 0, 94);
+  ctx.stroke();
+  ctx.fillStyle = '#14222e';
+  ctx.beginPath();
+  ctx.moveTo(0, 70);
+  ctx.lineTo(84, 70);
+  ctx.lineTo(176, 628);
+  ctx.lineTo(0, 628);
   ctx.closePath();
   ctx.fill();
   ctx.beginPath();
-  ctx.moveTo(1280, 720);
-  ctx.lineTo(1280, 300);
-  ctx.lineTo(1130, 632);
-  ctx.lineTo(950, 632);
-  ctx.lineTo(1070, 720);
+  ctx.moveTo(1280, 70);
+  ctx.lineTo(1196, 70);
+  ctx.lineTo(1104, 522);
+  ctx.lineTo(1280, 522);
   ctx.closePath();
   ctx.fill();
-  ctx.fillRect(0, 596, 1280, 40);
+  ctx.strokeStyle = '#f2a81d';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(84, 70);
+  ctx.lineTo(176, 628);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(1196, 70);
+  ctx.lineTo(1104, 522);
+  ctx.stroke();
+  // Glareshield dashboard, top edge curving up toward the nose.
+  ctx.fillStyle = '#14222e';
+  ctx.beginPath();
+  ctx.moveTo(0, 632);
+  ctx.lineTo(0, 608);
+  ctx.quadraticCurveTo(640, 578, 1280, 608);
+  ctx.lineTo(1280, 632);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#f2a81d';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(0, 608);
+  ctx.quadraticCurveTo(640, 578, 1280, 608);
+  ctx.stroke();
+  // Lit dials on the dash, right of the nose where no panel sits.
+  for (const [dx, frac] of [[826, 0.42], [896, 0.68]]) {
+    ctx.fillStyle = '#0d1822';
+    ctx.beginPath();
+    ctx.arc(dx, 614, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e8c97a';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    const ang = Math.PI * 0.75 + frac * Math.PI * 1.5;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(dx, 614);
+    ctx.lineTo(dx + Math.cos(ang) * 11, 614 + Math.sin(ang) * 11);
+    ctx.stroke();
+  }
+  // Nose ahead over the glareshield, spinner cap centred.
   ctx.fillStyle = '#f2a81d';
   ctx.beginPath();
-  ctx.ellipse(650, 612, 120, 42, 0, Math.PI, Math.PI * 2);
+  ctx.ellipse(650, 620, 108, 40, 0, Math.PI, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#182838';
-  ctx.lineWidth = 13;
+  ctx.fillStyle = '#c93b2a';
   ctx.beginPath();
-  ctx.arc(650, 640, 62, Math.PI * 1.08, Math.PI * 1.92);
-  ctx.stroke();
-  ctx.fillStyle = '#182838';
-  ctx.fillRect(638, 596, 24, 52);
+  ctx.ellipse(650, 596, 26, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Control yoke in front of the dash: column, bar, amber grips.
+  ctx.fillStyle = '#0d1822';
+  ctx.fillRect(642, 600, 16, 32);
+  ctx.beginPath();
+  ctx.roundRect(592, 588, 116, 17, 8);
+  ctx.fill();
+  ctx.fillStyle = '#f2a81d';
+  ctx.beginPath();
+  ctx.roundRect(592, 588, 26, 17, 8);
+  ctx.roundRect(682, 588, 26, 17, 8);
+  ctx.fill();
   campaignBar(ctx, state);
   headingPill(ctx, state);
   panel(ctx, 18, 140, 300, 196);
@@ -183,7 +329,7 @@ export function turnaroundBoard(ctx, state, t) {
   text(ctx, `TURNAROUND · RUN ${state.run} DONE`, 40, 142, 27, 900, '#ffffff');
   text(ctx, `Coverage ${state.coverage}% · grade ${state.lastGrade} · next wind shift in ${state.shiftMinutes} min`, 40, 172, 17, 800, AMBER);
   const choices = [
-    ['1', 'REFILL HOPPER', `230 L · uses 1 of ${state.refillsLeft} refills`, '4 min'],
+    ['1', 'REFILL HOPPER', `230 L · ${state.refillsUsed} of 6 refills used · ${state.refillsLeft} left`, '4 min'],
     ['2', 'REPAIR NOZZLE BAR', `Bar ${state.nozzlePct}% → 100%, fan full width`, '7 min'],
     ['3', 'REFIT FAN + FLAPS', 'Wider fan, slower gate, +drag', '9 min'],
   ];
