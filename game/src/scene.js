@@ -8,12 +8,18 @@ export const VIEW_W = 1280;
 export const VIEW_H = 720;
 
 function skyGradient(ctx) {
+  // True golden hour: deep indigo zenith cooling the top of frame,
+  // a teal waist, then amber into a hot orange horizon. The warm/
+  // cool split is what the champion's dusk wins on; a flat morning
+  // wash reads a class below it.
   const g = ctx.createLinearGradient(0, 0, 0, 560);
-  g.addColorStop(0, '#5faebd');
-  g.addColorStop(0.3, '#5faebd');
-  g.addColorStop(0.55, '#a8d3c8');
-  g.addColorStop(0.68, '#f6cf8b');
-  g.addColorStop(1, '#f9a95c');
+  g.addColorStop(0, '#26366b');
+  g.addColorStop(0.22, '#3a5f8c');
+  g.addColorStop(0.42, '#7a8fb0');
+  g.addColorStop(0.58, '#d9b078');
+  g.addColorStop(0.74, '#f29a5c');
+  g.addColorStop(0.9, '#f7b267');
+  g.addColorStop(1, '#f9c784');
   return g;
 }
 
@@ -21,31 +27,52 @@ export function goldenSky(ctx, t) {
   ctx.fillStyle = skyGradient(ctx);
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
   const sunX = 1035;
-  const sunY = 196;
-  const glow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 240);
-  glow.addColorStop(0, 'rgba(255,244,190,0.95)');
-  glow.addColorStop(0.25, 'rgba(255,205,110,0.55)');
-  glow.addColorStop(1, 'rgba(255,180,90,0)');
+  const sunY = 252;
+  const glow = ctx.createRadialGradient(sunX, sunY, 8, sunX, sunY, 320);
+  glow.addColorStop(0, 'rgba(255,236,170,0.98)');
+  glow.addColorStop(0.22, 'rgba(255,190,96,0.62)');
+  glow.addColorStop(0.55, 'rgba(244,130,74,0.30)');
+  glow.addColorStop(1, 'rgba(240,110,70,0)');
   ctx.fillStyle = glow;
-  ctx.fillRect(sunX - 260, sunY - 260, 520, 520);
-  ctx.fillStyle = '#fff3c4';
+  ctx.fillRect(sunX - 340, sunY - 340, 680, 680);
+  ctx.fillStyle = '#ffedb8';
   ctx.beginPath();
-  ctx.arc(sunX, sunY, 46, 0, Math.PI * 2);
+  ctx.arc(sunX, sunY, 52, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
+  ctx.fillStyle = '#ffd98a';
+  ctx.beginPath();
+  ctx.arc(sunX, sunY + 14, 48, 0, Math.PI);
+  ctx.fill();
+  // Strata clouds lit from below: violet tops, rose bellies, amber
+  // rims near the sun. Real sunset bands, not white morning puffs.
   const rng = seededRng(41);
-  for (let i = 0; i < 7; i += 1) {
-    const cx = 90 + rng() * 1080 + Math.sin(t * 0.05 + i) * 6;
-    const cy = 92 + rng() * 120;
+  const cloudTones = ['rgba(106,74,158,0.62)', 'rgba(196,84,138,0.6)',
+    'rgba(240,150,96,0.6)', 'rgba(150,70,150,0.55)', 'rgba(255,190,120,0.65)',
+    'rgba(84,90,170,0.58)', 'rgba(220,110,150,0.58)'];
+  for (let i = 0; i < 9; i += 1) {
+    const cx = 70 + rng() * 1120 + Math.sin(t * 0.05 + i) * 6;
+    const cy = 92 + rng() * 190;
+    const cw = 90 + rng() * 130;
+    ctx.fillStyle = cloudTones[i % cloudTones.length];
     ctx.beginPath();
-    ctx.ellipse(cx, cy, 58 + rng() * 46, 13 + rng() * 7, 0, 0, Math.PI * 2);
-    ctx.ellipse(cx + 42, cy + 5, 40, 10, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, cw, 10 + rng() * 7, 0, 0, Math.PI * 2);
+    ctx.ellipse(cx + cw * 0.45, cy + 6, cw * 0.55, 8, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,214,150,0.75)';
+    ctx.beginPath();
+    ctx.ellipse(cx + cw * 0.2, cy + 9, cw * 0.7, 4.5, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 }
 
 export function volcanoAndHills(ctx) {
-  ctx.fillStyle = '#5d7d8c';
+  // Volcano in haze: cool shadow face left, warm sunlit face right,
+  // rose-lit summit. Background stays hazier than the midground.
+  const cone = ctx.createLinearGradient(180, 168, 640, 440);
+  cone.addColorStop(0, '#46548c');
+  cone.addColorStop(0.55, '#6d7a9e');
+  cone.addColorStop(1, '#9a8a7d');
+  ctx.fillStyle = cone;
   ctx.beginPath();
   ctx.moveTo(180, 440);
   ctx.lineTo(408, 168);
@@ -53,15 +80,23 @@ export function volcanoAndHills(ctx) {
   ctx.lineTo(640, 440);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#7d9aa8';
+  ctx.fillStyle = 'rgba(226,138,116,0.6)';
   ctx.beginPath();
-  ctx.moveTo(408, 168);
+  ctx.moveTo(440, 168);
   ctx.lineTo(472, 168);
-  ctx.lineTo(522, 262);
-  ctx.lineTo(434, 262);
+  ctx.lineTo(640, 440);
+  ctx.lineTo(520, 440);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = 'rgba(255,240,210,0.85)';
+  ctx.strokeStyle = 'rgba(52,72,92,0.5)';
+  ctx.lineWidth = 5;
+  for (const ridge of [0.25, 0.45, 0.65]) {
+    ctx.beginPath();
+    ctx.moveTo(408 - ridge * 150, 168 + ridge * 210);
+    ctx.quadraticCurveTo(440, 190 + ridge * 200, 472 + ridge * 130, 168 + ridge * 215);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#f4c9a8';
   ctx.beginPath();
   ctx.moveTo(408, 168);
   ctx.lineTo(472, 168);
@@ -69,7 +104,17 @@ export function volcanoAndHills(ctx) {
   ctx.lineTo(428, 202);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#4e7d5a';
+  ctx.fillStyle = 'rgba(255,236,210,0.9)';
+  ctx.beginPath();
+  ctx.moveTo(424, 168);
+  ctx.lineTo(472, 168);
+  ctx.lineTo(484, 190);
+  ctx.lineTo(438, 190);
+  ctx.closePath();
+  ctx.fill();
+  // Far hill band in blue-green haze, then a darker near ridge so
+  // foreground / midground / background separate by value.
+  ctx.fillStyle = '#4f7d72';
   ctx.beginPath();
   ctx.moveTo(0, 470);
   ctx.quadraticCurveTo(320, 360, 640, 440);
@@ -78,9 +123,34 @@ export function volcanoAndHills(ctx) {
   ctx.lineTo(0, 720);
   ctx.closePath();
   ctx.fill();
+  ctx.fillStyle = 'rgba(247,178,103,0.28)';
+  ctx.beginPath();
+  ctx.moveTo(0, 452);
+  ctx.quadraticCurveTo(340, 372, 660, 438);
+  ctx.quadraticCurveTo(980, 362, 1280, 436);
+  ctx.lineTo(1280, 470);
+  ctx.quadraticCurveTo(960, 392, 640, 464);
+  ctx.quadraticCurveTo(320, 396, 0, 482);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#3d6b47';
+  ctx.beginPath();
+  ctx.moveTo(0, 512);
+  ctx.quadraticCurveTo(360, 438, 720, 492);
+  ctx.quadraticCurveTo(1020, 442, 1280, 498);
+  ctx.lineTo(1280, 720);
+  ctx.lineTo(0, 720);
+  ctx.closePath();
+  ctx.fill();
 }
 
-const TERRACE_TONES = ['#69b84e', '#8fd35f', '#4f9e46', '#a8dd72', '#5cab52', '#7cc95e'];
+const TERRACE_TONES = ['#69b84e', '#8fd35f', '#4f9e46', '#a8dd72', '#5cab52',
+  '#7cc95e', '#c4d95e', '#3f8f4f', '#97c94e', '#d8c95a', '#57a86b', '#86b84a'];
+const PLOT_TONES = ['#79c455', '#a5d95f', '#4c9a52', '#c9dc6a', '#5fb45e',
+  '#8ac34e', '#e0d06a', '#3e8a5c', '#b5d97a', '#6db84e', '#d4b84e', '#4fae7a'];
+const WATER_TONES = ['rgba(120,220,240,0.62)', 'rgba(244,183,140,0.62)',
+  'rgba(240,130,180,0.6)', 'rgba(110,190,235,0.62)', 'rgba(252,205,140,0.66)',
+  'rgba(150,140,235,0.58)', 'rgba(255,160,120,0.6)', 'rgba(90,220,200,0.58)'];
 
 export function terracedSawah(ctx, scroll, coverage) {
   for (let band = 0; band < 7; band += 1) {
@@ -103,13 +173,48 @@ export function terracedSawah(ctx, scroll, coverage) {
     ctx.quadraticCurveTo(340, y - 26 + lift, 680, y + 6);
     ctx.quadraticCurveTo(1010, y - 22 - lift, 1280, y + 14);
     ctx.stroke();
-    if (band % 2 === 0) {
-      ctx.fillStyle = 'rgba(190,232,240,0.55)';
+    // Individual plots inside the band, each its own green or gold,
+    // split by dark bund lines: a patchwork, not one flat stripe.
+    for (let plot = 0; plot < 6; plot += 1) {
+      const px = plot * 220 - 40 + (band % 3) * 46;
+      ctx.fillStyle = PLOT_TONES[(band * 6 + plot) % PLOT_TONES.length];
       ctx.beginPath();
-      ctx.ellipse(240 + band * 150, y + 26, 150, 9, 0, 0, Math.PI * 2);
-      ctx.ellipse(880 - band * 60, y + 30, 120, 8, 0, 0, Math.PI * 2);
+      ctx.moveTo(px, y + 40);
+      ctx.quadraticCurveTo(px + 110, y - 8 + lift, px + 216, y + 12);
+      ctx.lineTo(px + 216, y + 44);
+      ctx.quadraticCurveTo(px + 110, y + 30, px, y + 44);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(46,84,40,0.55)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(px + 216, y + 12);
+      ctx.lineTo(px + 216, y + 44);
+      ctx.stroke();
+    }
+    // Flooded plots mirror the sunset: blue, rose and amber water.
+    for (let pool = 0; pool < 3; pool += 1) {
+      ctx.fillStyle = WATER_TONES[(band * 3 + pool) % WATER_TONES.length];
+      ctx.beginPath();
+      ctx.ellipse(190 + pool * 430 + band * 37, y + 27, 128 - pool * 18, 8.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,200,0.7)';
+      ctx.beginPath();
+      ctx.ellipse(160 + pool * 430 + band * 37, y + 25, 52, 3.2, 0, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+  // Long evening shadows raking left across the terraces.
+  ctx.fillStyle = 'rgba(42,48,96,0.34)';
+  for (let shadow = 0; shadow < 7; shadow += 1) {
+    const sx = 120 + shadow * 185;
+    ctx.beginPath();
+    ctx.moveTo(sx, 470);
+    ctx.lineTo(sx + 34, 470);
+    ctx.lineTo(sx - 150, 720);
+    ctx.lineTo(sx - 210, 720);
+    ctx.closePath();
+    ctx.fill();
   }
   const cropRng = seededRng(555);
   for (let row = 0; row < 90; row += 1) {
@@ -122,10 +227,13 @@ export function terracedSawah(ctx, scroll, coverage) {
     ctx.lineTo(rx + 26 + cropRng() * 40, ry - 3 + cropRng() * 6);
     ctx.stroke();
   }
-  for (let dot = 0; dot < 130; dot += 1) {
-    ctx.fillStyle = ['#ffe873', '#ffb3c8', '#ffffff', '#ffd1a3', '#c8a2ff', '#8ae0d4', '#ff9d76', '#e8f7a0'][dot % 8];
+  // Flower rows along the bunds: magenta, scarlet, violet and cyan
+  // heads big enough to read as planted colour, not speckle.
+  for (let dot = 0; dot < 150; dot += 1) {
+    ctx.fillStyle = ['#e84a8a', '#d93a3a', '#9a5ae0', '#3ac8d8', '#ffe873',
+      '#ff7a4a', '#c84ad0', '#4ae0b0', '#f2f2ff', '#ff4a6a'][dot % 10];
     ctx.beginPath();
-    ctx.arc(cropRng() * 1280, 560 + cropRng() * 150, 2.4, 0, Math.PI * 2);
+    ctx.arc(cropRng() * 1280, 545 + cropRng() * 165, 3.4, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.fillStyle = 'rgba(255,255,255,0.16)';
@@ -137,9 +245,10 @@ export function villageHouses(ctx) {
   for (let i = 0; i < 9; i += 1) {
     const hx = 982 + (i % 3) * 88 + rng() * 18;
     const hy = 516 + Math.floor(i / 3) * 38 + rng() * 6;
-    ctx.fillStyle = '#f3e2c2';
+    ctx.fillStyle = ['#f3e2c2', '#f6d8c8', '#e8e4c8', '#f0d0b0', '#dce8d8'][i % 5];
     ctx.fillRect(hx, hy, 46, 28);
-    ctx.fillStyle = ['#b5502f', '#9c4a2d', '#c96a35', '#8a5a33'][i % 4];
+    ctx.fillStyle = ['#b5502f', '#9c4a2d', '#c96a35', '#8a5a33',
+      '#a83e3e', '#7a4a6e', '#c2784a', '#96502e', '#8c3a5c'][i % 9];
     ctx.beginPath();
     ctx.moveTo(hx - 6, hy + 2);
     ctx.lineTo(hx + 27, hy - 20);
@@ -148,8 +257,9 @@ export function villageHouses(ctx) {
     ctx.fill();
     ctx.fillStyle = '#5b3a24';
     ctx.fillRect(hx + 20, hy + 14, 13, 20);
-    ctx.fillStyle = '#ffd873';
+    ctx.fillStyle = ['#ffd873', '#ffb85c', '#fff0a8', '#ff9d5c'][i % 4];
     ctx.fillRect(hx + 6, hy + 10, 9, 9);
+    ctx.fillStyle = ['#fff0a8', '#ffd873', '#ff9d5c', '#ffb85c'][i % 4];
     ctx.fillRect(hx + 39, hy + 10, 9, 9);
   }
 }
@@ -161,7 +271,7 @@ export function foregroundPalms(ctx, scroll) {
     const px = palmSpots[i] + Math.sin(scroll + i * 2.1) * 6 + rng() * 14;
     const py = 716;
     const lean = (rng() - 0.5) * 26;
-    ctx.strokeStyle = '#3d5a34';
+    ctx.strokeStyle = '#27402e';
     ctx.lineWidth = 9;
     ctx.beginPath();
     ctx.moveTo(px, py);
@@ -368,6 +478,27 @@ export function biplaneChaseRear(ctx, state, t) {
   ctx.stroke();
   // Upper wing over the fuselage root, brightest value, dominant span.
   wingBar(ctx, -372, -112, 744, 48, '#ffd23e', '#c93b2a', '#e8a812');
+  // Sunset rim: hot amber edge on the sun side of fuselage and wing,
+  // cool shade on the away side. This is the light the demo lacked.
+  ctx.strokeStyle = 'rgba(255,166,66,0.95)';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(94, -90);
+  ctx.quadraticCurveTo(122, -60, 100, -4);
+  ctx.quadraticCurveTo(80, 68, 64, 116);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,196,96,0.9)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(60, -108);
+  ctx.lineTo(358, -138);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(84,110,140,0.55)';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(-64, 116);
+  ctx.quadraticCurveTo(-76, 8, 2, -62);
+  ctx.stroke();
   // Hopper tank and cockpit with the pilot.
   ctx.fillStyle = '#f7e7bd';
   ctx.beginPath();
