@@ -66,12 +66,39 @@ export function goldenSky(ctx, t) {
 }
 
 export function volcanoAndHills(ctx) {
+  // Plane 5, the farthest land: a pale violet range dissolving into
+  // the sunset haze. Atmospheric perspective starts here — the
+  // farther the plane, the paler and bluer it must read at 300px.
+  ctx.fillStyle = 'rgba(138,148,190,0.55)';
+  ctx.beginPath();
+  ctx.moveTo(0, 462);
+  ctx.lineTo(120, 392);
+  ctx.lineTo(250, 428);
+  ctx.lineTo(560, 352);
+  ctx.lineTo(720, 414);
+  ctx.lineTo(900, 366);
+  ctx.lineTo(1080, 420);
+  ctx.lineTo(1280, 378);
+  ctx.lineTo(1280, 462);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(190,170,200,0.4)';
+  ctx.beginPath();
+  ctx.moveTo(0, 462);
+  ctx.lineTo(180, 416);
+  ctx.lineTo(420, 446);
+  ctx.lineTo(820, 402);
+  ctx.lineTo(1060, 444);
+  ctx.lineTo(1280, 420);
+  ctx.lineTo(1280, 462);
+  ctx.closePath();
+  ctx.fill();
   // Volcano in haze: cool shadow face left, warm sunlit face right,
-  // rose-lit summit. Background stays hazier than the midground.
+  // rose-lit summit. Paler than every plane in front of it.
   const cone = ctx.createLinearGradient(180, 168, 640, 440);
-  cone.addColorStop(0, '#46548c');
-  cone.addColorStop(0.55, '#6d7a9e');
-  cone.addColorStop(1, '#9a8a7d');
+  cone.addColorStop(0, '#5a6a9c');
+  cone.addColorStop(0.55, '#8a90ae');
+  cone.addColorStop(1, '#b09a86');
   ctx.fillStyle = cone;
   ctx.beginPath();
   ctx.moveTo(180, 440);
@@ -112,9 +139,17 @@ export function volcanoAndHills(ctx) {
   ctx.lineTo(438, 190);
   ctx.closePath();
   ctx.fill();
-  // Far hill band in blue-green haze, then a darker near ridge so
-  // foreground / midground / background separate by value.
-  ctx.fillStyle = '#4f7d72';
+  // Warm haze pooled at the volcano's foot, the champion's air
+  // between planes: background melts, foreground stays crisp.
+  const haze = ctx.createLinearGradient(0, 396, 0, 486);
+  haze.addColorStop(0, 'rgba(249,199,132,0)');
+  haze.addColorStop(0.55, 'rgba(249,199,132,0.38)');
+  haze.addColorStop(1, 'rgba(249,199,132,0)');
+  ctx.fillStyle = haze;
+  ctx.fillRect(0, 396, VIEW_W, 90);
+  // Plane 4: far hill band in pale blue-green haze, then a darker
+  // near ridge, so each plane separates by value at thumbnail size.
+  ctx.fillStyle = '#6d9683';
   ctx.beginPath();
   ctx.moveTo(0, 470);
   ctx.quadraticCurveTo(320, 360, 640, 440);
@@ -133,7 +168,7 @@ export function volcanoAndHills(ctx) {
   ctx.quadraticCurveTo(320, 396, 0, 482);
   ctx.closePath();
   ctx.fill();
-  ctx.fillStyle = '#3d6b47';
+  ctx.fillStyle = '#40684a';
   ctx.beginPath();
   ctx.moveTo(0, 512);
   ctx.quadraticCurveTo(360, 438, 720, 492);
@@ -152,57 +187,91 @@ const WATER_TONES = ['rgba(120,220,240,0.62)', 'rgba(244,183,140,0.62)',
   'rgba(240,130,180,0.6)', 'rgba(110,190,235,0.62)', 'rgba(252,205,140,0.66)',
   'rgba(150,140,235,0.58)', 'rgba(255,160,120,0.6)', 'rgba(90,220,200,0.58)'];
 
+// Terrace bands in true perspective: thin and pale at the horizon,
+// tall, dark and saturated at the viewer's feet. Band height, plot
+// width, bund weight and haze all scale with depth, so the ground
+// reads as five planes receding, not stripes stacked flat.
+const BAND_DEPTH = [
+  { y: 446, h: 16, tone: '#9db98a', plots: 11, haze: 0.46 },
+  { y: 462, h: 19, tone: '#8fb573', plots: 10, haze: 0.38 },
+  { y: 481, h: 23, tone: '#7fae62', plots: 9, haze: 0.3 },
+  { y: 504, h: 28, tone: '#6da354', plots: 8, haze: 0.22 },
+  { y: 532, h: 34, tone: '#5c984a', plots: 7, haze: 0.14 },
+  { y: 566, h: 41, tone: '#4c8c42', plots: 6, haze: 0.07 },
+  { y: 607, h: 49, tone: '#3d7f3a', plots: 6, haze: 0.03 },
+  { y: 656, h: 62, tone: '#2f7034', plots: 5, haze: 0 },
+];
+
 export function terracedSawah(ctx, scroll, coverage) {
-  for (let band = 0; band < 7; band += 1) {
-    const y = 452 + band * 40;
-    const lift = Math.sin(scroll * 0.4 + band) * 4;
-    ctx.fillStyle = TERRACE_TONES[band % TERRACE_TONES.length];
+  for (let band = 0; band < BAND_DEPTH.length; band += 1) {
+    const { y, h, tone, plots, haze } = BAND_DEPTH[band];
+    const depth = band / (BAND_DEPTH.length - 1);
+    const lift = Math.sin(scroll * 0.4 + band) * (2 + depth * 5);
+    // Contour crest following the hill's curve, amplitude growing
+    // toward the viewer: terraces wrap the land, they do not rule it.
+    const crest = (x) => y + Math.sin((x / VIEW_W) * Math.PI * 1.7 + band * 0.9)
+      * (5 + depth * 13) + lift;
+    ctx.fillStyle = tone;
     ctx.beginPath();
-    ctx.moveTo(0, y + 44);
-    ctx.quadraticCurveTo(340, y - 26 + lift, 680, y + 6);
-    ctx.quadraticCurveTo(1010, y - 22 - lift, 1280, y + 14);
-    ctx.lineTo(1280, y + 48);
-    ctx.quadraticCurveTo(900, y + 22, 520, y + 44);
-    ctx.quadraticCurveTo(240, y + 58, 0, y + 48);
+    ctx.moveTo(0, crest(0));
+    for (let x = 160; x <= VIEW_W; x += 160) {
+      ctx.quadraticCurveTo(x - 80, crest(x - 80) - 4, x, crest(x));
+    }
+    ctx.lineTo(VIEW_W, y + h + 16);
+    ctx.lineTo(0, y + h + 16);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,246,200,0.85)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.moveTo(0, y + 44);
-    ctx.quadraticCurveTo(340, y - 26 + lift, 680, y + 6);
-    ctx.quadraticCurveTo(1010, y - 22 - lift, 1280, y + 14);
-    ctx.stroke();
-    // Individual plots inside the band, each its own green or gold,
-    // split by dark bund lines: a patchwork, not one flat stripe.
-    for (let plot = 0; plot < 6; plot += 1) {
-      const px = plot * 220 - 40 + (band % 3) * 46;
+    // Plots shrink toward the horizon: many small far, few wide near.
+    const plotW = (VIEW_W + 120) / plots;
+    for (let plot = 0; plot < plots; plot += 1) {
+      const px = plot * plotW - 60 + (band % 3) * plotW * 0.3;
       ctx.fillStyle = PLOT_TONES[(band * 6 + plot) % PLOT_TONES.length];
       ctx.beginPath();
-      ctx.moveTo(px, y + 40);
-      ctx.quadraticCurveTo(px + 110, y - 8 + lift, px + 216, y + 12);
-      ctx.lineTo(px + 216, y + 44);
-      ctx.quadraticCurveTo(px + 110, y + 30, px, y + 44);
+      ctx.moveTo(px, crest(px) + 2);
+      ctx.quadraticCurveTo(px + plotW / 2, crest(px + plotW / 2) - 3,
+        px + plotW, crest(px + plotW) + 2);
+      ctx.lineTo(px + plotW, y + h + 8);
+      ctx.lineTo(px, y + h + 8);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = 'rgba(46,84,40,0.55)';
-      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = `rgba(38,72,36,${0.3 + depth * 0.45})`;
+      ctx.lineWidth = 1.4 + depth * 2.6;
       ctx.beginPath();
-      ctx.moveTo(px + 216, y + 12);
-      ctx.lineTo(px + 216, y + 44);
+      ctx.moveTo(px + plotW, crest(px + plotW) + 2);
+      ctx.lineTo(px + plotW - depth * 14, y + h + 8);
       ctx.stroke();
     }
-    // Flooded plots mirror the sunset: blue, rose and amber water.
+    // Flooded plots mirror the sky: pale blue far, amber near,
+    // pools widening as they approach the viewer.
     for (let pool = 0; pool < 3; pool += 1) {
       ctx.fillStyle = WATER_TONES[(band * 3 + pool) % WATER_TONES.length];
       ctx.beginPath();
-      ctx.ellipse(190 + pool * 430 + band * 37, y + 27, 128 - pool * 18, 8.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(190 + pool * 430 + band * 37, y + h * 0.62,
+        (62 + depth * 92) - pool * 14, 3.5 + depth * 6.5, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.fillStyle = 'rgba(255,240,200,0.7)';
       ctx.beginPath();
-      ctx.ellipse(160 + pool * 430 + band * 37, y + 25, 52, 3.2, 0, 0, Math.PI * 2);
+      ctx.ellipse(160 + pool * 430 + band * 37, y + h * 0.56,
+        26 + depth * 44, 1.8 + depth * 2.4, 0, 0, Math.PI * 2);
       ctx.fill();
     }
+    // Atmospheric haze veil, thickest on the farthest band.
+    if (haze > 0) {
+      const veil = ctx.createLinearGradient(0, y - 10, 0, y + h + 12);
+      veil.addColorStop(0, `rgba(168,184,205,${haze})`);
+      veil.addColorStop(1, `rgba(168,184,205,${haze * 0.35})`);
+      ctx.fillStyle = veil;
+      ctx.fillRect(0, y - 10, VIEW_W, h + 22);
+    }
+    // Sunlit bund crest: thin and pale far, thick and warm near.
+    ctx.strokeStyle = `rgba(255,240,190,${0.45 + depth * 0.45})`;
+    ctx.lineWidth = 1.6 + depth * 2.8;
+    ctx.beginPath();
+    ctx.moveTo(0, crest(0));
+    for (let x = 160; x <= VIEW_W; x += 160) {
+      ctx.quadraticCurveTo(x - 80, crest(x - 80) - 4, x, crest(x));
+    }
+    ctx.stroke();
   }
   // Long evening shadows raking left across the terraces.
   ctx.fillStyle = 'rgba(42,48,96,0.34)';
@@ -221,10 +290,12 @@ export function terracedSawah(ctx, scroll, coverage) {
     const rx = cropRng() * 1280;
     const ry = 470 + cropRng() * 240;
     ctx.strokeStyle = `rgba(${30 + cropRng() * 60},${110 + cropRng() * 80},40,0.5)`;
-    ctx.lineWidth = 2;
+    // Crop rows lengthen toward the viewer, another depth cue.
+    ctx.lineWidth = 1.2 + ((ry - 470) / 240) * 2.2;
     ctx.beginPath();
     ctx.moveTo(rx, ry);
-    ctx.lineTo(rx + 26 + cropRng() * 40, ry - 3 + cropRng() * 6);
+    ctx.lineTo(rx + (14 + cropRng() * 24) * (0.5 + (ry - 470) / 160),
+      ry - 3 + cropRng() * 6);
     ctx.stroke();
   }
   // Flower rows along the bunds: magenta, scarlet, violet and cyan
@@ -241,52 +312,103 @@ export function terracedSawah(ctx, scroll, coverage) {
 }
 
 export function villageHouses(ctx) {
+  // Plane 3, the midground village: back row small and hazed, front
+  // row full size and warm, so the houses themselves recede.
   const rng = seededRng(97);
   for (let i = 0; i < 9; i += 1) {
+    const row = Math.floor(i / 3);
+    const s = [0.7, 0.88, 1.06][row];
     const hx = 982 + (i % 3) * 88 + rng() * 18;
-    const hy = 516 + Math.floor(i / 3) * 38 + rng() * 6;
+    const hy = 522 + row * 40 + rng() * 6;
+    ctx.save();
+    ctx.translate(hx, hy);
+    ctx.scale(s, s);
     ctx.fillStyle = ['#f3e2c2', '#f6d8c8', '#e8e4c8', '#f0d0b0', '#dce8d8'][i % 5];
-    ctx.fillRect(hx, hy, 46, 28);
+    ctx.fillRect(0, 0, 46, 28);
     ctx.fillStyle = ['#b5502f', '#9c4a2d', '#c96a35', '#8a5a33',
       '#a83e3e', '#7a4a6e', '#c2784a', '#96502e', '#8c3a5c'][i % 9];
     ctx.beginPath();
-    ctx.moveTo(hx - 6, hy + 2);
-    ctx.lineTo(hx + 27, hy - 20);
-    ctx.lineTo(hx + 60, hy + 2);
+    ctx.moveTo(-6, 2);
+    ctx.lineTo(27, -20);
+    ctx.lineTo(60, 2);
     ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#5b3a24';
-    ctx.fillRect(hx + 20, hy + 14, 13, 20);
+    ctx.fillRect(20, 14, 13, 20);
     ctx.fillStyle = ['#ffd873', '#ffb85c', '#fff0a8', '#ff9d5c'][i % 4];
-    ctx.fillRect(hx + 6, hy + 10, 9, 9);
+    ctx.fillRect(6, 10, 9, 9);
     ctx.fillStyle = ['#fff0a8', '#ffd873', '#ff9d5c', '#ffb85c'][i % 4];
-    ctx.fillRect(hx + 39, hy + 10, 9, 9);
+    ctx.fillRect(39, 10, 9, 9);
+    ctx.restore();
+    if (row === 0) {
+      ctx.fillStyle = 'rgba(190,190,205,0.34)';
+      ctx.fillRect(hx - 8, hy - 22, 70, 54);
+    }
   }
 }
 
 export function foregroundPalms(ctx, scroll) {
+  // Plane 1, nearest the camera: dark bund silhouettes cropped by
+  // the frame corners and two huge edge palms, near-black against
+  // the lit terraces. Cropped foreground is what makes the eye feel
+  // the distance to everything behind it.
+  ctx.fillStyle = '#1c3524';
+  ctx.beginPath();
+  ctx.moveTo(0, 720);
+  ctx.lineTo(0, 636);
+  ctx.quadraticCurveTo(150, 606, 330, 640);
+  ctx.quadraticCurveTo(430, 656, 520, 720);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(1280, 720);
+  ctx.lineTo(1280, 628);
+  ctx.quadraticCurveTo(1140, 602, 980, 638);
+  ctx.quadraticCurveTo(880, 654, 800, 720);
+  ctx.closePath();
+  ctx.fill();
+  const grassRng = seededRng(321);
+  ctx.strokeStyle = '#12241a';
+  ctx.lineCap = 'round';
+  for (let tuft = 0; tuft < 46; tuft += 1) {
+    const left = tuft < 23;
+    const gx = left ? grassRng() * 330 : 950 + grassRng() * 330;
+    const gy = 646 - Math.abs(gx - (left ? 150 : 1140)) * 0.06 + grassRng() * 8;
+    ctx.lineWidth = 3.4;
+    ctx.beginPath();
+    ctx.moveTo(gx, gy);
+    ctx.quadraticCurveTo(gx + 4, gy - 22, gx + 12 + grassRng() * 10, gy - 34);
+    ctx.stroke();
+  }
   const rng = seededRng(123);
-  const palmSpots = [36, 196, 1086, 1244];
+  const palmSpots = [
+    { x: -8, h: 292, w: 17, tone: '#14261b' },
+    { x: 1288, h: 308, w: 18, tone: '#14261b' },
+    { x: 206, h: 168, w: 9, tone: '#27402e' },
+    { x: 1076, h: 176, w: 9, tone: '#27402e' },
+  ];
   for (let i = 0; i < palmSpots.length; i += 1) {
-    const px = palmSpots[i] + Math.sin(scroll + i * 2.1) * 6 + rng() * 14;
-    const py = 716;
-    const lean = (rng() - 0.5) * 26;
-    ctx.strokeStyle = '#27402e';
-    ctx.lineWidth = 9;
+    const spot = palmSpots[i];
+    const px = spot.x + Math.sin(scroll + i * 2.1) * 5 + rng() * 10;
+    const py = 720;
+    const lean = (rng() - 0.5) * 30;
+    const topX = px + lean * 1.7;
+    const topY = py - spot.h;
+    ctx.strokeStyle = spot.tone;
+    ctx.lineWidth = spot.w;
     ctx.beginPath();
     ctx.moveTo(px, py);
-    ctx.quadraticCurveTo(px + lean, py - 96, px + lean * 1.7, py - 168);
+    ctx.quadraticCurveTo(px + lean, py - spot.h * 0.55, topX, topY);
     ctx.stroke();
-    ctx.lineWidth = 5;
-    for (let frond = 0; frond < 7; frond += 1) {
-      const ang = Math.PI * (0.08 + frond * 0.14);
-      const fx = px + lean * 1.7;
-      const fy = py - 168;
+    ctx.lineWidth = spot.w * 0.55;
+    for (let frond = 0; frond < 8; frond += 1) {
+      const ang = Math.PI * (0.04 + frond * 0.13);
+      const reach = spot.h * 0.52;
       ctx.beginPath();
-      ctx.moveTo(fx, fy);
+      ctx.moveTo(topX, topY);
       ctx.quadraticCurveTo(
-        fx + Math.cos(ang) * 58, fy - Math.sin(ang) * 44,
-        fx + Math.cos(ang) * 92, fy - Math.sin(ang) * 30 + 26,
+        topX + Math.cos(ang) * reach * 0.62, topY - Math.sin(ang) * reach * 0.5,
+        topX + Math.cos(ang) * reach, topY - Math.sin(ang) * reach * 0.34 + reach * 0.3,
       );
       ctx.stroke();
     }
