@@ -43,7 +43,7 @@ function baseState() {
     clockSeconds: 240,
     clock: '4:00',
     score: 0,
-    best: 148250,
+    best: 165000,
     viewLabel: 'CHASE VIEW',
     viewSub: 'TEGALREJO · SOUTH BUND',
     heading: 118,
@@ -77,7 +77,7 @@ function baseState() {
     bank: 0,
     bankDeg: 0,
     turnRate: 0,
-    gearDown: true,
+    gearDown: false,
     verticalFpm: 0,
     driftWarn: false,
     throttle: 58,
@@ -153,6 +153,7 @@ function setupRun(runNumber) {
   state.altitudeFt = 142;
   state.heading = 118;
   state.throttle = 58;
+  state.gearDown = false;
   state.spraying = false;
   state.decisionTaken = false;
   state.feedback = `RUN ${runNumber} · SPRAY TERRACE ${card.terrace + 1}`;
@@ -173,12 +174,14 @@ function stageShot(which) {
   state.nozzlePct = 64;
   state.hopperLitres = 41;
   state.airframe = 91;
-  state.bank = 0.16;
+  state.bank = 0.21;
+  state.turnRate = 4;
+  state.verticalFpm = 120;
   state.spraying = true;
   state.feedback = '+4500 ON LINE';
   state.banner = 'FULL FAN! x6';
   state.chartNm = '1.8';
-  state.radio = '"Wind veers west soon — east bund first."';
+  state.radio = '"Wind veers west — east bund first."';
   state.featsEarned = 11;
   if (which === '2') {
     state.phase = 'approach';
@@ -193,6 +196,9 @@ function stageShot(which) {
     state.stripMetres = 640;
     state.verticalFpm = -420;
     state.banner = '118° STRIP';
+    state.gearDown = true;
+    state.bank = -0.08;
+    state.turnRate = -2;
     state.feedback = 'SHORT FINAL';
     state.radio = '"Strip is clear, I have the windsock."';
   }
@@ -212,6 +218,11 @@ function stageShot(which) {
     state.altitudeFt = 0;
     state.throttle = 0;
     state.radio = '"Nozzle bar first, Sari can swap jets fast."';
+    state.gearDown = true;
+    state.bank = 0;
+    state.turnRate = 0;
+    state.verticalFpm = 0;
+    state.heading = 96;
   }
   if (which === '4') {
     state.phase = 'recorder';
@@ -233,6 +244,11 @@ function stageShot(which) {
     state.throttle = 0;
     state.nozzlePct = 88;
     state.hopperLitres = 96;
+    state.gearDown = true;
+    state.bank = 0;
+    state.turnRate = 0;
+    state.verticalFpm = 0;
+    state.heading = 124;
     state.trace = Array.from({ length: 25 }, (_, i) => ({
       alt: 142 + Math.sin(i * 0.7) * 90 + (i % 5) * 14,
       cov: 24 + i * 2.8,
