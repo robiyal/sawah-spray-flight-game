@@ -67,7 +67,7 @@ export function cockpitApproach(ctx, state, t) {
   ctx.closePath();
   ctx.fill();
   // Cockpit frame: pillars, glareshield, yoke and the nose ahead.
-  ctx.fillStyle = '#10222b';
+  ctx.fillStyle = '#182838';
   ctx.beginPath();
   ctx.moveTo(0, 720);
   ctx.lineTo(0, 300);
@@ -89,12 +89,12 @@ export function cockpitApproach(ctx, state, t) {
   ctx.beginPath();
   ctx.ellipse(650, 612, 120, 42, 0, Math.PI, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#10222b';
+  ctx.strokeStyle = '#182838';
   ctx.lineWidth = 13;
   ctx.beginPath();
   ctx.arc(650, 640, 62, Math.PI * 1.08, Math.PI * 1.92);
   ctx.stroke();
-  ctx.fillStyle = '#10222b';
+  ctx.fillStyle = '#182838';
   ctx.fillRect(638, 596, 24, 52);
   campaignBar(ctx, state);
   headingPill(ctx, state);
@@ -129,7 +129,7 @@ export function cockpitApproach(ctx, state, t) {
   text(ctx, '1 GO AROUND −34 L', 982, 222, 17, 800);
   text(ctx, '2 CONTINUE · 18% bounce', 982, 250, 17, 800);
   text(ctx, 'Grade cap B if you bounce', 982, 274, 14, 700, '#6b4a1c');
-  panel(ctx, 452, 140, 376, 54, '#10222b');
+  panel(ctx, 452, 140, 376, 54, '#182838');
   text(ctx, `STRIP 118° · ${state.stripMetres} M · SINK ${state.verticalFpm}`, 640, 175, 20, 900, '#ffffff', 'center');
   panel(ctx, 18, 548, 520, 66);
   text(ctx, 'SARI · GROUND CREW', 38, 574, 15, 900, '#8a4b1d');
@@ -179,7 +179,7 @@ export function turnaroundBoard(ctx, state, t) {
   ctx.fillStyle = 'rgba(16,34,43,0.45)';
   ctx.fillRect(0, 66, 1280, 566);
   campaignBar(ctx, state);
-  panel(ctx, 18, 104, 640, 92, '#10222b');
+  panel(ctx, 18, 104, 640, 92, '#182838');
   text(ctx, `TURNAROUND · RUN ${state.run} DONE`, 40, 142, 27, 900, '#ffffff');
   text(ctx, `Coverage ${state.coverage}% · grade ${state.lastGrade} · next wind shift in ${state.shiftMinutes} min`, 40, 172, 17, 800, AMBER);
   const choices = [
@@ -215,7 +215,7 @@ export function recorderAudit(ctx, state, t) {
   ctx.fillStyle = 'rgba(16,34,43,0.55)';
   ctx.fillRect(0, 66, 1280, 566);
   campaignBar(ctx, state);
-  panel(ctx, 18, 92, 760, 150, '#10222b');
+  panel(ctx, 18, 92, 760, 150, '#182838');
   text(ctx, 'HARVEST SAVED', 42, 146, 46, 900, AMBER);
   text(ctx, `${state.harvestPct}% of Tegalrejo sprayed clean · village drift ${state.villageHits} hits`, 42, 182, 19, 800, '#ffffff');
   text(ctx, `12 runs flown · ${state.refillsUsed} of 6 refills used · 3 wind shifts read`, 42, 212, 17, 700, '#cfe3e8');
@@ -255,7 +255,9 @@ export function recorderAudit(ctx, state, t) {
   });
   ctx.stroke();
   text(ctx, 'RUN 7 drift call: climbed, village clean', 300, 330, 15, 800, '#c93b2a');
-  text(ctx, 'coverage 91%', 640, 356, 15, 800, '#2e8b3a');
+  // Label sits well above the rising green line, clear margin on
+  // every side; it used to touch the line it names.
+  text(ctx, 'coverage 91%', 652, 332, 15, 800, '#2e8b3a');
   text(ctx, 'altitude 142 ft', 120, 356, 15, 800, '#2e7f96');
   // Feats wall, earned lit.
   panel(ctx, 802, 258, 460, 210);
