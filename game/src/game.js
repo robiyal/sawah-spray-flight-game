@@ -492,6 +492,7 @@ function selfTest() {
 if (params.get('selftest')) selfTest();
 
 if (shot) {
+  document.body.classList.add('shot');
   stageShot(shot);
   renderFrame(4.2);
   window.__shotReady = true;

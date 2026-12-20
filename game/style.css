@@ -23,3 +23,13 @@ html, body {
   font: 13px/1.4 system-ui, sans-serif;
   letter-spacing: 0.04em;
 }
+/* Screenshot staging: canvas pinned to the frame corner, no hint row,
+   so the instrument strip is never pushed past the bottom edge. */
+body.shot #stage {
+  min-height: 0;
+  place-items: start;
+  gap: 0;
+}
+body.shot #hint {
+  display: none;
+}

@@ -210,27 +210,54 @@ export function sprayFanAndDrift(ctx, state, t) {
   const fan = sprayFanWidth(state.nozzlePct);
   const boomY = 524;
   const driftPx = state.drift.east * 3.2;
-  const grad = ctx.createLinearGradient(0, boomY, 0, 648);
-  grad.addColorStop(0, 'rgba(255,255,255,0.92)');
-  grad.addColorStop(0.5, 'rgba(238,250,224,0.66)');
-  grad.addColorStop(1, 'rgba(224,246,208,0.28)');
-  ctx.fillStyle = grad;
+  // No solid cone: a whisper of mist plus hundreds of droplet streaks
+  // falling and leaning with the drift, dense at the centre of the fan
+  // and thinning to nothing at its edges, so it reads as spray frozen
+  // mid-fall rather than a spotlight triangle.
+  const mist = ctx.createLinearGradient(0, boomY, 0, 632);
+  mist.addColorStop(0, 'rgba(240,252,226,0.20)');
+  mist.addColorStop(1, 'rgba(226,248,210,0.05)');
+  ctx.fillStyle = mist;
   ctx.beginPath();
-  ctx.moveTo(360, boomY);
-  ctx.lineTo(840, boomY);
-  ctx.lineTo(900 + fan + driftPx, 656);
-  ctx.lineTo(300 - fan + driftPx, 656);
+  ctx.moveTo(372, boomY);
+  ctx.lineTo(828, boomY);
+  ctx.lineTo(884 + fan + driftPx, 632);
+  ctx.lineTo(316 - fan + driftPx, 632);
   ctx.closePath();
   ctx.fill();
   const rng = seededRng(700 + Math.floor(t * 8));
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
-  for (let i = 0; i < 260; i += 1) {
-    const u = rng();
-    const mx = 360 + rng() * 480 + driftPx * u + (rng() - 0.5) * fan * u;
-    const my = boomY + u * 118;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 460; i += 1) {
+    const centred = (rng() + rng() + rng()) / 3;
+    const fall = rng();
+    const edge = Math.abs(centred - 0.5) * 2;
+    const sx = 348 + centred * 504 + driftPx * fall + (centred - 0.5) * fan * fall;
+    const sy = boomY + 4 + fall * 96;
+    const len = 13 + rng() * 22 * (1 - edge * 0.45);
+    const lean = 0.34 + driftPx / 220;
+    ctx.strokeStyle = rng() < 0.3
+      ? `rgba(214,246,196,${0.34 + (1 - edge) * 0.5})`
+      : `rgba(255,255,255,${0.36 + (1 - edge) * 0.54})`;
+    ctx.lineWidth = 2.2 + (1 - edge) * 1.9;
     ctx.beginPath();
-    ctx.arc(mx, my, 2.5 + rng() * 6, 0, Math.PI * 2);
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + len * lean, sy + len);
+    ctx.stroke();
+    ctx.fillStyle = `rgba(255,255,255,${0.3 + (1 - edge) * 0.55})`;
+    ctx.beginPath();
+    ctx.arc(sx + len * lean, sy + len + 2, 1.6 + (1 - edge) * 1.8, 0, Math.PI * 2);
     ctx.fill();
+  }
+  // Short jets straight off each nozzle, fanning outward.
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 3;
+  for (let nozzle = 0; nozzle < 13; nozzle += 1) {
+    const nx = 360 + nozzle * 40;
+    const spread = (nozzle - 6) * 2.6;
+    ctx.beginPath();
+    ctx.moveTo(nx, boomY + 10);
+    ctx.lineTo(nx + spread + 9, boomY + 40);
+    ctx.stroke();
   }
   ctx.strokeStyle = 'rgba(255,255,255,0.9)';
   ctx.lineWidth = 4;
@@ -249,26 +276,64 @@ export function sprayFanAndDrift(ctx, state, t) {
   ctx.fill();
 }
 
-function wingBar(ctx, x, y, w, h, tone, tip) {
+// A tapered wing with dihedral: full chord at the root, narrow raised
+// tips, a shaded underside band. A straight bar reads as a plank; this
+// reads as a wing seen from behind and above.
+function wingBar(ctx, x, y, w, h, tone, tip, shade) {
+  const cx = x + w / 2;
+  const rise = h * 0.42;
+  const tipChord = h * 0.52;
+  const outline = () => {
+    ctx.beginPath();
+    ctx.moveTo(x + 14, y - rise);
+    ctx.lineTo(cx, y);
+    ctx.lineTo(x + w - 14, y - rise);
+    ctx.quadraticCurveTo(x + w + 4, y - rise + tipChord * 0.5, x + w - 16, y - rise + tipChord);
+    ctx.lineTo(cx, y + h);
+    ctx.lineTo(x + 16, y - rise + tipChord);
+    ctx.quadraticCurveTo(x - 4, y - rise + tipChord * 0.5, x + 14, y - rise);
+    ctx.closePath();
+  };
+  outline();
   ctx.fillStyle = tone;
+  ctx.fill();
+  ctx.save();
+  outline();
+  ctx.clip();
+  ctx.fillStyle = shade;
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, h / 2);
+  ctx.moveTo(x - 6, y + h * 0.58);
+  ctx.lineTo(cx, y + h * 0.72);
+  ctx.lineTo(x + w + 6, y + h * 0.58);
+  ctx.lineTo(x + w + 6, y + h + 8);
+  ctx.lineTo(x - 6, y + h + 8);
+  ctx.closePath();
   ctx.fill();
   ctx.fillStyle = tip;
-  ctx.beginPath();
-  ctx.roundRect(x, y, 54, h, h / 2);
-  ctx.roundRect(x + w - 54, y, 54, h, h / 2);
-  ctx.fill();
-  ctx.strokeStyle = 'rgba(120,70,10,0.45)';
+  ctx.fillRect(x - 6, y - rise - 6, 58, h + rise + 14);
+  ctx.fillRect(x + w - 52, y - rise - 6, 58, h + rise + 14);
+  ctx.strokeStyle = 'rgba(120,70,10,0.4)';
   ctx.lineWidth = 3;
-  for (let rib = 1; rib < 9; rib += 1) {
+  for (let rib = 1; rib < 10; rib += 1) {
+    const rx = x + (w / 10) * rib;
+    const lift = Math.abs(rx - cx) / (w / 2);
     ctx.beginPath();
-    ctx.moveTo(x + (w / 9) * rib, y + 4);
-    ctx.lineTo(x + (w / 9) * rib - 8, y + h - 4);
+    ctx.moveTo(rx, y - rise * lift + 3);
+    ctx.lineTo(rx - 7, y + h - rise * lift * 0.6 - 3);
     ctx.stroke();
   }
-  ctx.fillStyle = 'rgba(255,246,200,0.75)';
-  ctx.fillRect(x + 8, y + 3, w - 16, 6);
+  ctx.restore();
+  outline();
+  ctx.strokeStyle = 'rgba(110,62,8,0.65)';
+  ctx.lineWidth = 3.5;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,248,214,0.9)';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(x + 20, y - rise + 2);
+  ctx.lineTo(cx, y + 2);
+  ctx.lineTo(x + w - 20, y - rise + 2);
+  ctx.stroke();
 }
 
 export function biplaneChaseRear(ctx, state, t) {
@@ -281,23 +346,28 @@ export function biplaneChaseRear(ctx, state, t) {
   ctx.beginPath();
   ctx.ellipse(30, 196, 300, 26, 0, 0, Math.PI * 2);
   ctx.fill();
+  // Lower wing first, deepest orange, so the fuselage draws over it.
+  wingBar(ctx, -292, 40, 584, 40, '#e8930c', '#c93b2a', '#b96a08');
   // Fuselage tapering away to the nose, offset for three-quarter.
-  const body = ctx.createLinearGradient(-70, 0, 110, 0);
-  body.addColorStop(0, '#d98a12');
-  body.addColorStop(0.55, '#ffc21f');
-  body.addColorStop(1, '#ffe08a');
+  // Pale cream against both wings so the body never disappears.
+  const body = ctx.createLinearGradient(-76, 0, 118, 0);
+  body.addColorStop(0, '#e8a83e');
+  body.addColorStop(0.5, '#ffe3a1');
+  body.addColorStop(1, '#fff3cf');
   ctx.fillStyle = body;
   ctx.beginPath();
-  ctx.moveTo(-58, 112);
-  ctx.quadraticCurveTo(-66, 10, 6, -58);
-  ctx.quadraticCurveTo(44, -92, 92, -88);
-  ctx.quadraticCurveTo(118, -60, 96, -6);
-  ctx.quadraticCurveTo(74, 66, 58, 112);
+  ctx.moveTo(-64, 116);
+  ctx.quadraticCurveTo(-76, 8, 2, -62);
+  ctx.quadraticCurveTo(44, -96, 94, -90);
+  ctx.quadraticCurveTo(122, -60, 100, -4);
+  ctx.quadraticCurveTo(80, 68, 64, 116);
   ctx.closePath();
   ctx.fill();
-  ctx.strokeStyle = 'rgba(120,70,10,0.55)';
+  ctx.strokeStyle = 'rgba(110,62,8,0.7)';
   ctx.lineWidth = 4;
   ctx.stroke();
+  // Upper wing over the fuselage root, brightest value, dominant span.
+  wingBar(ctx, -372, -112, 744, 48, '#ffd23e', '#c93b2a', '#e8a812');
   // Hopper tank and cockpit with the pilot.
   ctx.fillStyle = '#f7e7bd';
   ctx.beginPath();
@@ -322,11 +392,9 @@ export function biplaneChaseRear(ctx, state, t) {
   ctx.fillRect(12, -16, 36, 7);
   ctx.fillStyle = '#10222b';
   ctx.fillRect(18, -10, 25, 7);
-  // Upper wing, the dominant span; lower wing beneath the fuselage.
-  wingBar(ctx, -372, -104, 744, 46, '#ffc21f', '#c93b2a');
-  wingBar(ctx, -292, 44, 584, 38, '#f2a81d', '#c93b2a');
-  // Tailplane and rudder in the foreground, nearest the chase camera:
-  // this is what makes the angle read as chase, not front.
+  // Tailplane first, then the rudder in front of it, nearest the chase
+  // camera: this is what makes the angle read as chase, not front.
+  wingBar(ctx, -238, 122, 476, 38, '#dd7a16', '#c93b2a', '#a8540c');
   ctx.fillStyle = '#c93b2a';
   ctx.beginPath();
   ctx.moveTo(-16, 138);
@@ -341,8 +409,8 @@ export function biplaneChaseRear(ctx, state, t) {
   ctx.fillStyle = '#fff6dd';
   ctx.font = '900 27px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('07', 26, 112);
-  wingBar(ctx, -238, 124, 476, 40, '#f2a81d', '#c93b2a');
+  // High on the rudder, clear of the spray boom crossing below it.
+  ctx.fillText('07', 26, 90);
   ctx.strokeStyle = '#6b4a1c';
   ctx.lineWidth = 7;
   for (const sx of [-268, -150, 196, 292]) {

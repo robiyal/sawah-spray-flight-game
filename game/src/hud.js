@@ -159,17 +159,31 @@ export function ringPill(ctx, state) {
 }
 
 export function crewRadio(ctx, state) {
-  panel(ctx, 18, 548, 560, 66);
+  // Narrow two-line panel ending at x=348, clear of the tailplane tip
+  // (x=362) and the rudder, so the whole tail stays visible.
+  panel(ctx, 18, 534, 330, 84);
   ctx.fillStyle = AMBER;
   ctx.beginPath();
-  ctx.arc(56, 581, 22, 0, Math.PI * 2);
+  ctx.arc(52, 576, 21, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
   ctx.stroke();
-  text(ctx, 'S', 56, 590, 22, 900, INK, 'center');
-  text(ctx, 'SARI · GROUND CREW', 92, 574, 15, 900, '#8a4b1d');
-  text(ctx, state.radio, 92, 598, 17, 700);
+  text(ctx, 'S', 52, 584, 21, 900, INK, 'center');
+  text(ctx, 'SARI · GROUND CREW', 86, 560, 15, 900, '#8a4b1d');
+  const words = state.radio.split(' ');
+  let line = '';
+  let row = 0;
+  for (const word of words) {
+    if ((line + ' ' + word).trim().length > 27 && line) {
+      text(ctx, line.trim(), 86, 584 + row * 22, 16, 700);
+      line = word;
+      row += 1;
+    } else {
+      line += ' ' + word;
+    }
+  }
+  if (line.trim()) text(ctx, line.trim(), 86, 584 + row * 22, 16, 700);
 }
 
 export function fanBanner(ctx, state) {
@@ -183,14 +197,16 @@ export function fanBanner(ctx, state) {
 }
 
 function gauge(ctx, x, label, value, frac, warn) {
+  // Whole gauge plus its value label sits inside the 632..720 strip
+  // with margin on every side: pill 638..658, dial 653..691, value 708.
   ctx.fillStyle = warn ? '#c93b2a' : AMBER;
   ctx.beginPath();
-  ctx.roundRect(x - 52, 640, 104, 22, 8);
+  ctx.roundRect(x - 52, 638, 104, 20, 8);
   ctx.fill();
-  text(ctx, label, x, 656, 12, 900, warn ? '#ffffff' : INK, 'center');
+  text(ctx, label, x, 653, 12, 900, warn ? '#ffffff' : INK, 'center');
   ctx.fillStyle = '#10222b';
   ctx.beginPath();
-  ctx.arc(x, 686, 24, 0, Math.PI * 2);
+  ctx.arc(x, 672, 19, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = '#e8c97a';
   ctx.lineWidth = 3;
@@ -199,10 +215,10 @@ function gauge(ctx, x, label, value, frac, warn) {
   ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(x, 686);
-  ctx.lineTo(x + Math.cos(ang) * 18, 686 + Math.sin(ang) * 18);
+  ctx.moveTo(x, 672);
+  ctx.lineTo(x + Math.cos(ang) * 14, 672 + Math.sin(ang) * 14);
   ctx.stroke();
-  text(ctx, value, x, 716, 10.5, 800, '#cfe3e8', 'center');
+  text(ctx, value, x, 708, 10.5, 800, '#cfe3e8', 'center');
 }
 
 export function instrumentStrip(ctx, state) {
